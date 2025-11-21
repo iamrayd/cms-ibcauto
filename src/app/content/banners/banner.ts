@@ -17,6 +17,7 @@ import { MatNativeDateModule } from '@angular/material/core';
     FormsModule,
     MatFormFieldModule,
     MatInputModule,
+    MatNativeDateModule,
     MatDatepickerModule,
     MatNativeDateModule
   ],
