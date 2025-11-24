@@ -9,6 +9,19 @@ import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatNativeDateModule } from '@angular/material/core';
 
+type BannerStatus = 'published' | 'draft' | 'archived';
+
+interface Banner {
+  id: string;
+  title: string;
+  imageUrl: string;
+  status: BannerStatus;
+  link?: string;
+  publishAt: string;
+  expireAt: string;
+  content?: string;
+}
+
 @Component({
   selector: 'app-banners',
   standalone: true,
@@ -19,26 +32,30 @@ import { MatNativeDateModule } from '@angular/material/core';
     MatInputModule,
     MatNativeDateModule,
     MatDatepickerModule,
-    MatNativeDateModule
   ],
   templateUrl: './banner.html',
   styleUrls: ['./banner.scss'],
 })
 export class BannersComponent implements OnInit {
-  banners: any[] = [];
+  banners: Banner[] = [];
   isLoading = true;
   error: string | null = null;
 
+  // Search functionality
+  searchTerm = '';
+
+  // Modal states
   showCreateModal = false;
   isSaving = false;
   isDeleting = false;
-
   editingBannerId: string | null = null;
 
+  // Preview modal
   showPreviewModal = false;
-  previewBanner: any | null = null;
+  previewBanner: Banner | null = null;
 
-  newBanner: any = {
+  // Form data
+  newBanner: Partial<Banner> = {
     title: '',
     imageUrl: '',
     status: 'draft',
@@ -48,7 +65,7 @@ export class BannersComponent implements OnInit {
     content: ''
   };
 
-  // ⭐ NEW: date + time controls for UI
+  // Date/time controls for UI
   publishDate: Date | null = null;
   publishTime: string = '09:00 AM';
 
@@ -66,37 +83,30 @@ export class BannersComponent implements OnInit {
     this.loadBanners();
   }
 
-  // generate list of times (every 30 minutes, 12h AM/PM)
-  generateTimes() {
-    const options: string[] = [];
+  // COMPUTED PROPERTIES
 
-    // 1 AM to 11 AM
-    for (let h = 1; h <= 11; h++) {
-      const hh = h.toString().padStart(2, '0');
-      options.push(`${hh}:00 AM`);
+  get filteredBanners(): Banner[] {
+    const query = this.searchTerm.trim().toLowerCase();
+
+    if (!query) {
+      return this.banners;
     }
 
-    // 12 NOON
-    options.push('12:00 PM');
-
-    // 1 PM to 11 PM
-    for (let h = 1; h <= 11; h++) {
-      const hh = h.toString().padStart(2, '0');
-      options.push(`${hh}:00 PM`);
-    }
-
-    // 12 MIDNIGHT
-    options.push('12:00 AM');
-
-    this.timeOptions = options;
+    return this.banners.filter((banner) => {
+      return (
+        banner.title.toLowerCase().startsWith(query)
+      );
+    });
   }
 
+  // DATA LOADING
+
   loadBanners() {
-    this.http.get<any[]>(this.apiUrl).subscribe({
+    this.http.get<Banner[]>(this.apiUrl).subscribe({
       next: (data) => {
         const now = new Date();
 
-        // auto-hide expired banners
+        // Auto-hide expired banners
         this.banners = data.filter(b => {
           if (!b.expireAt) return true;
           return new Date(b.expireAt) > now;
@@ -111,6 +121,8 @@ export class BannersComponent implements OnInit {
       }
     });
   }
+
+  // MODAL ACTIONS
 
   openCreateModal() {
     this.editingBannerId = null;
@@ -132,7 +144,7 @@ export class BannersComponent implements OnInit {
     this.showCreateModal = true;
   }
 
-  openEditModal(banner: any) {
+  openEditModal(banner: Banner) {
     this.editingBannerId = banner.id;
     this.newBanner = {
       title: banner.title,
@@ -171,6 +183,18 @@ export class BannersComponent implements OnInit {
     this.editingBannerId = null;
   }
 
+  openPreviewModal(banner: Banner) {
+    this.previewBanner = banner;
+    this.showPreviewModal = true;
+  }
+
+  closePreviewModal() {
+    this.showPreviewModal = false;
+    this.previewBanner = null;
+  }
+
+  // CRUD OPERATIONS
+
   saveBanner() {
     const publishIso = this.combineDateTime(this.publishDate, this.publishTime);
     const expireIso = this.combineDateTime(this.expireDate, this.expireTime);
@@ -205,7 +229,7 @@ export class BannersComponent implements OnInit {
     }
 
     // CREATE
-    this.http.post<any>(this.apiUrl, this.newBanner).subscribe({
+    this.http.post<Banner>(this.apiUrl, this.newBanner).subscribe({
       next: (created) => {
         this.banners.unshift(created);
         this.isSaving = false;
@@ -242,15 +266,7 @@ export class BannersComponent implements OnInit {
     });
   }
 
-  openPreviewModal(banner: any) {
-    this.previewBanner = banner;
-    this.showPreviewModal = true;
-  }
-
-  closePreviewModal() {
-    this.showPreviewModal = false;
-    this.previewBanner = null;
-  }
+  // HELPER METHODS
 
   stripHtml(html: string): string {
     const div = document.createElement('div');
@@ -258,13 +274,37 @@ export class BannersComponent implements OnInit {
     return div.textContent || div.innerText || '';
   }
 
-  getStatusClass(status: string | undefined): string {
+  statusClass(status: string | undefined): string {
     const s = (status || '').toLowerCase();
-    return s === 'published' ? 'published' : 'draft';
+    return `status-${s}`;
   }
 
-  // --- helpers for date/time ---
+  // Generate list of times (12-hour format)
+  generateTimes() {
+    const options: string[] = [];
 
+    // 1 AM to 11 AM
+    for (let h = 1; h <= 11; h++) {
+      const hh = h.toString().padStart(2, '0');
+      options.push(`${hh}:00 AM`);
+    }
+
+    // 12 NOON
+    options.push('12:00 PM');
+
+    // 1 PM to 11 PM
+    for (let h = 1; h <= 11; h++) {
+      const hh = h.toString().padStart(2, '0');
+      options.push(`${hh}:00 PM`);
+    }
+
+    // 12 MIDNIGHT
+    options.push('12:00 AM');
+
+    this.timeOptions = options;
+  }
+
+  // Format Date object to 12-hour time string
   private formatTime12h(date: Date): string {
     let h = date.getHours();
     const m = date.getMinutes();
@@ -276,6 +316,7 @@ export class BannersComponent implements OnInit {
     return `${hh}:${mm} ${ampm}`;
   }
 
+  // Combine date and time string into ISO string
   private combineDateTime(date: Date | null, time: string): string | null {
     if (!date || !time) return null;
 

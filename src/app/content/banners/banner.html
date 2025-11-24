@@ -1,59 +1,138 @@
-<div class="contents-header">
-  <h2>Banners</h2>
+<section class="content-page">
+  <header class="content-header">
+    <div class="header-actions">
+      <label class="search-field" aria-label="Search banners">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M10 2a8 8 0 1 1 4.9 14.3l5.4 5.4a1 1 0 0 1-1.4 1.4l-5.4-5.4A8 8 0 0 1 10 2m0 2a6 6 0 1 0 0 12a6 6 0 0 0 0-12"
+          />
+        </svg>
+        <input type="text" placeholder="Search Banners" [(ngModel)]="searchTerm" />
+      </label>
 
-  <button class="btn-primary" (click)="openCreateModal()">
-    New Banner
-  </button>
-</div>
-
-<div *ngIf="isLoading">Loading banners...</div>
-<div *ngIf="error" class="error">{{ error }}</div>
-
-<div *ngIf="!isLoading && banners.length === 0">
-  No banners found.
-</div>
-
-<div class="banners-grid" *ngIf="!isLoading && banners.length > 0">
-  <div class="banner-card" *ngFor="let b of banners">
-    <img [src]="b.imageUrl" alt="Banner" class="banner-img" />
-
-    <h3 class="banner-title">{{ b.title }}</h3>
-
-    <p *ngIf="b.publishAt" class="banner-date">
-      Published: {{ b.publishAt | date:'MMM d, y, h:mm a' }}
-    </p>
-
-    <p *ngIf="b.expireAt" class="banner-date">
-      Expires: {{ b.expireAt | date:'MMM d, y, h:mm a' }}
-    </p>
-
-    <p class="banner-preview" *ngIf="b.content">
-      {{ stripHtml(b.content) }}
-    </p>
-
-    <!-- FOOTER – status left, buttons right -->
-    <div class="banner-footer">
-      <span
-        class="status-pill"
-        [ngClass]="getStatusClass(b.status)"
-      >
-        {{ b.status | titlecase }}
-      </span>
-
-      <div class="card-actions">
-        <button (click)="openEditModal(b)">Edit</button>
-        <button (click)="openPreviewModal(b)">Preview</button>
-      </div>
+      <button class="btn-create" (click)="openCreateModal()">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        New Banner
+      </button>
     </div>
+  </header>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <p>Loading banners...</p>
   </div>
-</div>
+
+  <!-- Error State -->
+  <div *ngIf="error" class="error-state">
+    <p>{{ error }}</p>
+  </div>
+
+  <!-- Empty State -->
+  <div
+    *ngIf="!isLoading && !error && filteredBanners.length === 0 && searchTerm"
+    class="empty-message"
+  >
+    <p>No banners found matching "{{ searchTerm }}"</p>
+  </div>
+
+  <!-- Empty State - Plus Button -->
+  <div *ngIf="!isLoading && !error && banners.length === 0" class="empty-grid">
+    <button class="empty-card-button" (click)="openCreateModal()">
+      <svg
+        width="48"
+        height="48"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 8v8M8 12h8" />
+      </svg>
+      <span>Create Banner</span>
+    </button>
+  </div>
+
+  <!-- Banners Grid -->
+  <section class="cards-grid" *ngIf="!isLoading && !error && filteredBanners.length > 0">
+    <article *ngFor="let banner of filteredBanners" class="content-card">
+      <div class="card-media">
+        <img [src]="banner.imageUrl" [alt]="banner.title" class="banner-image" />
+      </div>
+
+      <div class="card-body">
+        <div class="card-title">
+          <h3>{{ banner.title }}</h3>
+          <p *ngIf="banner.content">{{ stripHtml(banner.content) }}</p>
+        </div>
+
+        <div class="banner-dates" *ngIf="banner.publishAt || banner.expireAt">
+          <div class="date-info" *ngIf="banner.publishAt">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>{{ banner.publishAt | date : 'MMM d, y' }}</span>
+          </div>
+          <div class="date-info" *ngIf="banner.expireAt">
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <polyline points="12 6 12 12 16 14" />
+            </svg>
+            <span>{{ banner.expireAt | date : 'MMM d, y' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <div class="status-pill">
+          <span class="label">Status</span>
+          <span class="value" [ngClass]="statusClass(banner.status)">
+            {{ banner.status | titlecase }}
+          </span>
+        </div>
+        <div class="actions">
+          <button type="button" class="ghost" (click)="openEditModal(banner)">Edit</button>
+          <button type="button" class="primary" (click)="openPreviewModal(banner)">Preview</button>
+        </div>
+      </div>
+    </article>
+  </section>
+</section>
 
 <!-- ========= CREATE / EDIT BANNER MODAL ========= -->
-
 <div class="modal-backdrop" *ngIf="showCreateModal" (click)="closeCreateModal()"></div>
 
 <div class="modal" *ngIf="showCreateModal">
   <form class="modal-content" (ngSubmit)="saveBanner()" novalidate>
+    <button class="modal-close-x" type="button" (click)="closeCreateModal()">✕</button>
+
     <h3>{{ editingBannerId ? 'Edit Banner' : 'New Banner' }}</h3>
 
     <label>
@@ -63,6 +142,7 @@
         [(ngModel)]="newBanner.title"
         name="title"
         required
+        placeholder="Enter banner title"
       />
     </label>
 
@@ -73,6 +153,7 @@
         [(ngModel)]="newBanner.imageUrl"
         name="imageUrl"
         required
+        placeholder="https://example.com/image.jpg"
       />
     </label>
 
@@ -82,16 +163,13 @@
         type="text"
         [(ngModel)]="newBanner.link"
         name="link"
+        placeholder="https://example.com"
       />
     </label>
 
     <label>
       Status
-      <select
-        [(ngModel)]="newBanner.status"
-        name="status"
-        required
-      >
+      <select [(ngModel)]="newBanner.status" name="status" required>
         <option value="draft">Draft</option>
         <option value="published">Published</option>
       </select>
@@ -115,12 +193,7 @@
 
       <mat-form-field appearance="outline" class="time-field">
         <mat-label>Time</mat-label>
-        <select
-          matNativeControl
-          [(ngModel)]="publishTime"
-          name="publishTime"
-          required
-        >
+        <select matNativeControl [(ngModel)]="publishTime" name="publishTime" required>
           <option *ngFor="let t of timeOptions" [value]="t">
             {{ t }}
           </option>
@@ -146,12 +219,7 @@
 
       <mat-form-field appearance="outline" class="time-field">
         <mat-label>Time</mat-label>
-        <select
-          matNativeControl
-          [(ngModel)]="expireTime"
-          name="expireTime"
-          required
-        >
+        <select matNativeControl [(ngModel)]="expireTime" name="expireTime" required>
           <option *ngFor="let t of timeOptions" [value]="t">
             {{ t }}
           </option>
@@ -182,18 +250,22 @@
 
       <span class="spacer"></span>
 
-      <button type="button" (click)="closeCreateModal()" [disabled]="isSaving || isDeleting">
+      <button
+        type="button"
+        class="btn-cancel"
+        (click)="closeCreateModal()"
+        [disabled]="isSaving || isDeleting"
+      >
         Cancel
       </button>
-      <button type="submit" [disabled]="isSaving || isDeleting">
-        {{ isSaving ? 'Saving...' : (editingBannerId ? 'Update Banner' : 'Save Banner') }}
+      <button type="submit" class="btn-save" [disabled]="isSaving || isDeleting">
+        {{ isSaving ? 'Saving...' : editingBannerId ? 'Update Banner' : 'Save Banner' }}
       </button>
     </div>
   </form>
 </div>
 
 <!-- ========= PREVIEW MODAL ========= -->
-
 <div class="modal-backdrop" *ngIf="showPreviewModal" (click)="closePreviewModal()"></div>
 
 <div class="modal" *ngIf="showPreviewModal">
@@ -202,26 +274,26 @@
 
     <h3>{{ previewBanner?.title }}</h3>
 
-    <p>
-      <strong>Status:</strong> {{ previewBanner?.status }}
-      <span *ngIf="previewBanner?.publishAt">
-        · Published: {{ previewBanner?.publishAt | date:'MMM d, y, h:mm a' }}
+    <div class="preview-meta">
+      <span class="preview-status" [ngClass]="statusClass(previewBanner?.status)">
+        {{ previewBanner?.status | titlecase }}
       </span>
-      <span *ngIf="previewBanner?.expireAt">
-        · Expires: {{ previewBanner?.expireAt | date:'MMM d, y, h:mm a' }}
+      <span *ngIf="previewBanner?.publishAt" class="preview-date">
+        Published: {{ previewBanner?.publishAt | date : 'MMM d, y, h:mm a' }}
       </span>
-    </p>
+      <span *ngIf="previewBanner?.expireAt" class="preview-date">
+        Expires: {{ previewBanner?.expireAt | date : 'MMM d, y, h:mm a' }}
+      </span>
+    </div>
 
     <div *ngIf="previewBanner?.imageUrl" class="preview-image-wrapper">
-      <img [src]="previewBanner?.imageUrl" class="preview-image" />
+      <img [src]="previewBanner?.imageUrl" [alt]="previewBanner?.title" class="preview-image" />
     </div>
 
     <div class="preview-content" [innerHTML]="previewBanner?.content"></div>
 
     <div class="modal-actions">
-      <button type="button" class="modal-close-btn" (click)="closePreviewModal()">
-        Close
-      </button>
+      <button type="button" class="btn-cancel" (click)="closePreviewModal()">Close</button>
     </div>
   </div>
 </div>

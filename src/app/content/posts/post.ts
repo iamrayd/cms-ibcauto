@@ -3,13 +3,15 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 
+type PostStatus = 'published' | 'draft' | 'archived';
+
 interface Post {
   id?: string;
   title: string;
   slug: string;
   description: string;
   content: string;
-  status: string; // draft | published
+  status: PostStatus;
 }
 
 @Component({
@@ -21,14 +23,14 @@ interface Post {
 })
 export class PostsComponent implements OnInit {
   posts: Post[] = [];
-  filteredPosts: Post[] = []; // ← search display
+  filteredPosts: Post[] = [];
 
   searchTerm = '';
 
   isLoading = true;
   error: string | null = null;
 
-  // modal states
+  // Modal states
   showNewModal = false;
   showEditModal = false;
   showPreviewModal = false;
@@ -39,6 +41,13 @@ export class PostsComponent implements OnInit {
   editPost: Post = this.emptyPost();
   previewPost: Post | null = null;
 
+  // Tag color mapping (same as original content)
+  readonly tagColorMap: Record<string, string> = {
+    '<h1>': 'tag-blue',
+    '<p>': 'tag-green',
+    '<a>': 'tag-red',
+  };
+
   private readonly apiUrl = 'https://localhost:7090/api/Posts';
 
   constructor(private http: HttpClient) {}
@@ -46,6 +55,10 @@ export class PostsComponent implements OnInit {
   ngOnInit(): void {
     this.loadPosts();
   }
+
+  // ============================================
+  // HELPER METHODS
+  // ============================================
 
   private emptyPost(): Post {
     return {
@@ -57,14 +70,39 @@ export class PostsComponent implements OnInit {
     };
   }
 
-  // Load Posts from API
+  // Extract HTML tags from content (same logic as original)
+  extractTags(content: string): string[] {
+    if (!content) return [];
+    
+    const tags: Set<string> = new Set();
+    
+    // Check for common HTML tags
+    if (content.includes('<h1>') || content.includes('<h1 ')) tags.add('<h1>');
+    if (content.includes('<p>') || content.includes('<p ')) tags.add('<p>');
+    if (content.includes('<a>') || content.includes('<a ')) tags.add('<a>');
+    
+    return Array.from(tags);
+  }
+
+  tagClass(tag: string): string {
+    return this.tagColorMap[tag] ?? 'tag-neutral';
+  }
+
+  statusClass(status: string): string {
+    return `status-${status.toLowerCase()}`;
+  }
+
+  // ============================================
+  // DATA LOADING
+  // ============================================
+
   loadPosts(): void {
     this.isLoading = true;
 
     this.http.get<Post[]>(this.apiUrl).subscribe({
       next: data => {
         this.posts = data;
-        this.filteredPosts = data; // ← needed for search
+        this.filteredPosts = data;
         this.isLoading = false;
       },
       error: err => {
@@ -75,19 +113,25 @@ export class PostsComponent implements OnInit {
     });
   }
 
-  // Search Function
-  onSearchChange(): void {
-    const t = this.searchTerm.toLowerCase();
+  // ============================================
+  // SEARCH FUNCTIONALITY
+  // ============================================
 
-    this.filteredPosts = this.posts.filter(p =>
-      p.title.toLowerCase().includes(t) ||
-      p.slug.toLowerCase().includes(t) ||
-      p.description.toLowerCase().includes(t) ||
-      p.content.toLowerCase().includes(t)
+  onSearchChange(): void {
+    const query = this.searchTerm.trim().toLowerCase();
+
+    if (!query) {
+      this.filteredPosts = this.posts;
+      return;
+    }
+
+    this.filteredPosts = this.posts.filter(post =>
+      post.title.toLowerCase().startsWith(query)
     );
   }
 
-  // ========== NEW POST ==========
+  // NEW POST MODAL
+
   openNewModal(): void {
     this.newPost = this.emptyPost();
     this.showNewModal = true;
@@ -120,7 +164,8 @@ export class PostsComponent implements OnInit {
     });
   }
 
-  // ========== EDIT ==========
+  // EDIT POST MODAL
+
   openEditModal(post: Post): void {
     this.editPost = { ...post };
     this.showEditModal = true;
@@ -139,8 +184,10 @@ export class PostsComponent implements OnInit {
       .put(`${this.apiUrl}/${this.editPost.id}`, this.editPost)
       .subscribe({
         next: () => {
-          const i = this.posts.findIndex(p => p.id === this.editPost.id);
-          if (i !== -1) this.posts[i] = { ...this.editPost };
+          const index = this.posts.findIndex(p => p.id === this.editPost.id);
+          if (index !== -1) {
+            this.posts[index] = { ...this.editPost };
+          }
           this.filteredPosts = [...this.posts];
           this.isSaving = false;
           this.showEditModal = false;
@@ -153,7 +200,8 @@ export class PostsComponent implements OnInit {
       });
   }
 
-  // ========== PREVIEW ==========
+  // PREVIEW MODAL
+
   openPreview(post: Post): void {
     this.previewPost = post;
     this.showPreviewModal = true;

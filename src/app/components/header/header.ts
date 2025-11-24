@@ -11,6 +11,10 @@ import { AuthService, User } from '../../core/services/auth.service';
   styleUrl: './header.scss',
 })
 export class Header implements OnInit {
+
+  private apiUrl = 'https://localhost:7090/api/Users';
+
+
   @Input() showProfile = false;
   showDropdown = false;
 

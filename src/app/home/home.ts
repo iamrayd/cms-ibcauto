@@ -22,7 +22,6 @@ interface ActivityLogEntry {
   styleUrls: ['./home.scss']
 })
 export class Home implements OnInit {
-  // ───────────── DASHBOARD CARDS ─────────────
   cards: Widget[] = [
     {
       id: 1,
@@ -50,7 +49,6 @@ export class Home implements OnInit {
     }
   ];
  
-  // ───────────── LATEST ACTIVITY (from API) ─────────────
   latestActivity: { text: string; user: string; time: string; icon: string }[] = [];
  
   private activityApiUrl = 'https://localhost:7090/api/ActivityLogs';
@@ -62,7 +60,6 @@ export class Home implements OnInit {
     this.loadLatestActivity();
   }
  
-  // ───────────── LOAD COUNTS FOR CARDS ─────────────
   loadCounts(): void {
     // Pages
     this.http.get<number>('https://localhost:7090/api/Pages/count').subscribe({

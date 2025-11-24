@@ -1,62 +1,155 @@
-.content-wrapper {
-  padding: 24px;
+// ============================================
+// CONTENT WRAPPER LAYOUT
+// ============================================
+
+:host {
+  display: block;
 }
+
+.content-page {
+  min-height: 100%;
+  background: #f3f3f3;
+  display: flex;
+  flex-direction: column;
+  padding: 2rem;
+  gap: 0;
+  width: 100%;
+  max-width: 1700px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+// ============================================
+// HEADER WITH TABS
+// ============================================
 
 .content-header {
   display: flex;
-  flex-direction: column; // title sa taas, subheader sa ubos
-  gap: 8px;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0;
+  margin-bottom: 1.75rem;
+}
 
-  h2 {
-    margin: 0;
-    font-size: 24px;
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.tab {
+  border: none;
+  background: transparent;
+  color: #9c9c9c;
+  font-size: 1.35rem;
+  font-weight: 500;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  text-decoration: none;
+  display: inline-block;
+
+  &.active {
+    color: #131313;
     font-weight: 600;
   }
-}
 
-/* Linyang naa ang tabs (left) ug search (right) */
-.content-subheader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-}
-
-.content-tabs {
-  display: flex;
-  gap: 12px;
-
-  a {
-    text-decoration: none;
-    padding: 8px 16px;
-    border-radius: 999px;
-    border: 1px solid #ddd;
-    font-size: 14px;
-    color: #555;
-    background: #f7f7f7;
-    cursor: pointer;
+  &:hover:not(.active) {
+    color: #666;
   }
 
-  a.active {
-    background: #000;
-    color: #fff;
-    border-color: #000;
+  + .tab {
+    padding-left: 1.75rem;
+    position: relative;
+
+    &::before {
+      content: '|';
+      color: #d5d5d5;
+      position: absolute;
+      left: 0.5rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: 400;
+    }
   }
 }
 
-/* Search box sa tuo */
-.content-search {
-  input {
-    padding: 8px 12px;
-    border-radius: 999px;
-    border: 1px solid #ddd;
-    font-size: 14px;
-    min-width: 220px;
-    max-width: 280px;
-  }
-}
+// ============================================
+// CONTENT BODY
+// ============================================
 
 .content-body {
-  margin-top: 8px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+
+  // Remove padding from child components since content-page handles it
+  ::ng-deep {
+    app-pages,
+    app-posts,
+    app-banners {
+      .content-page {
+        padding: 0;
+        margin: 0;
+      }
+    }
+  }
+}
+
+// ============================================
+// RESPONSIVE
+// ============================================
+
+@media (max-width: 768px) {
+  .content-page {
+    padding: 1.5rem;
+  }
+
+  .content-header {
+    margin-bottom: 1.25rem;
+  }
+
+  .tabs {
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .tab {
+    font-size: 1.15rem;
+
+    + .tab {
+      padding-left: 1.5rem;
+
+      &::before {
+        left: 0.4rem;
+      }
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  .content-page {
+    padding: 1rem;
+  }
+
+  .content-header {
+    margin-bottom: 1rem;
+  }
+
+  .tab {
+    font-size: 1rem;
+    padding: 0.25rem 0.35rem;
+
+    + .tab {
+      padding-left: 1.25rem;
+
+      &::before {
+        left: 0.3rem;
+        font-size: 0.9rem;
+      }
+    }
+  }
 }

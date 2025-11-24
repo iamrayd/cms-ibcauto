@@ -1,173 +1,286 @@
-<div class="header-row">
-  <h2>Posts</h2>
+<section class="content-page">
+  <header class="content-header">
+    <div class="header-actions">
+      <label class="search-field" aria-label="Search posts">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M10 2a8 8 0 1 1 4.9 14.3l5.4 5.4a1 1 0 0 1-1.4 1.4l-5.4-5.4A8 8 0 0 1 10 2m0 2a6 6 0 1 0 0 12a6 6 0 0 0 0-12"
+          />
+        </svg>
+        <input
+          type="text"
+          placeholder="Search Posts"
+          [(ngModel)]="searchTerm"
+          (input)="onSearchChange()"
+        />
+      </label>
 
-  <input
-    class="search-box"
-    type="text"
-    placeholder="Search posts..."
-    [(ngModel)]="searchTerm"
-    (input)="onSearchChange()"
-  />
-</div>
-
-<!-- ROW 2: New Post button sa left -->
-<div class="sub-header-row">
-  <button class="btn-dark" (click)="openNewModal()">New Post</button>
-</div>
-
-<!-- LOADING / ERROR -->
-<div *ngIf="isLoading">Loading posts...</div>
-<div *ngIf="error" class="error">{{ error }}</div>
-
-<div *ngIf="!isLoading && !error && filteredPosts.length === 0">
-  No posts found.
-</div>
-
-<!-- POSTS GRID -->
-<div class="posts-grid" *ngIf="filteredPosts.length > 0">
-  <div class="post-card" *ngFor="let post of filteredPosts">
-    <div class="thumbnail"></div>
-
-    <h3>{{ post.title }}</h3>
-    <p class="slug">/{{ post.slug }}</p>
-    <p class="description">{{ post.description }}</p>
-
-    <p class="content-preview">
-      {{ post.content | slice: 0: 160
-      }}<span *ngIf="post.content && post.content.length > 160">…</span>
-    </p>
-
-    <!-- ⭐ FOOTER = pirme sa pinakailalom sa card ⭐ -->
-    <div class="footer">
-      <span class="status" [class.published]="post.status === 'published'">
-        {{ post.status | titlecase }}
-      </span>
-
-      <div class="actions">
-        <button class="btn-outline" (click)="openEditModal(post)">Edit</button>
-        <button class="btn-dark" (click)="openPreview(post)">Preview</button>
-      </div>
+      <button class="btn-create" (click)="openNewModal()">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        New Post
+      </button>
     </div>
+  </header>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <p>Loading posts...</p>
   </div>
-</div>
+
+  <!-- Error State -->
+  <div *ngIf="error" class="error-state">
+    <p>{{ error }}</p>
+  </div>
+
+  <!-- Empty State -->
+  <div
+    *ngIf="!isLoading && !error && filteredPosts.length === 0 && searchTerm"
+    class="empty-message"
+  >
+    <p>No posts found matching "{{ searchTerm }}"</p>
+  </div>
+
+  <!-- Empty State - Plus Button -->
+  <div *ngIf="!isLoading && !error && posts.length === 0" class="empty-grid">
+    <button class="empty-card-button" (click)="openNewModal()">
+      <svg
+        width="48"
+        height="48"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 8v8M8 12h8" />
+      </svg>
+      <span>Create Post</span>
+    </button>
+  </div>
+
+  <!-- Posts Grid -->
+  <section class="cards-grid" *ngIf="!isLoading && !error && filteredPosts.length > 0">
+    <article *ngFor="let post of filteredPosts" class="content-card">
+      <div class="card-media">
+        <div class="media-placeholder">
+          <span class="circle"></span>
+          <span class="triangle large"></span>
+          <span class="triangle small"></span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="card-title">
+          <h3>{{ post.title }}</h3>
+          <p class="post-slug">/{{ post.slug }}</p>
+          <p *ngIf="post.description">{{ post.description }}</p>
+        </div>
+
+        <div class="post-content-preview" *ngIf="post.content">
+          <p>
+            {{ post.content | slice : 0 : 120 }}<span *ngIf="post.content.length > 120">...</span>
+          </p>
+        </div>
+
+        <div class="tags">
+          <span *ngFor="let tag of extractTags(post.content)" class="tag" [ngClass]="tagClass(tag)">
+            {{ tag }}
+          </span>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <div class="status-pill">
+          <span class="label">Status</span>
+          <span class="value" [ngClass]="statusClass(post.status)">
+            {{ post.status | titlecase }}
+          </span>
+        </div>
+        <div class="actions">
+          <button type="button" class="ghost" (click)="openEditModal(post)">Edit</button>
+          <button type="button" class="primary" (click)="openPreview(post)">Preview</button>
+        </div>
+      </div>
+    </article>
+  </section>
+</section>
 
 <!-- ========== NEW POST MODAL ========== -->
-<div class="modal-backdrop" *ngIf="showNewModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3>New Post</h3>
-      <button class="close-btn" (click)="closeNewModal()">×</button>
-    </div>
+<div class="modal-backdrop" *ngIf="showNewModal" (click)="closeNewModal()"></div>
 
-    <div class="modal-body">
-      <div class="form-row">
-        <label>Title</label>
-        <input type="text" [(ngModel)]="newPost.title" />
-      </div>
+<div class="modal" *ngIf="showNewModal">
+  <form class="modal-content" (ngSubmit)="saveNewPost()" novalidate>
+    <button class="modal-close-x" type="button" (click)="closeNewModal()">✕</button>
 
-      <div class="form-row">
-        <label>Slug</label>
-        <input type="text" [(ngModel)]="newPost.slug" />
-      </div>
+    <h3>New Post</h3>
 
-      <div class="form-row">
-        <label>Short Description</label>
-        <textarea rows="2" [(ngModel)]="newPost.description"></textarea>
-      </div>
+    <label>
+      Title
+      <input
+        type="text"
+        [(ngModel)]="newPost.title"
+        name="title"
+        required
+        placeholder="Enter post title"
+      />
+    </label>
 
-      <div class="form-row">
-        <label>Content</label>
-        <textarea rows="8" [(ngModel)]="newPost.content"></textarea>
-      </div>
+    <label>
+      Slug
+      <input
+        type="text"
+        [(ngModel)]="newPost.slug"
+        name="slug"
+        required
+        placeholder="post-url-slug"
+      />
+    </label>
 
-      <div class="form-row">
-        <label>Status</label>
-        <select [(ngModel)]="newPost.status">
-          <option value="draft">Draft</option>
-          <option value="published">Published</option>
-        </select>
-      </div>
-    </div>
+    <label>
+      Short Description
+      <textarea
+        [(ngModel)]="newPost.description"
+        name="description"
+        rows="3"
+        placeholder="Brief description of the post..."
+      ></textarea>
+    </label>
 
-    <div class="modal-footer">
-      <button class="btn-outline" (click)="closeNewModal()">Cancel</button>
-      <button class="btn-dark" (click)="saveNewPost()">
-        {{ isSaving ? 'Saving…' : 'Save Post' }}
+    <label>
+      Content
+      <textarea
+        [(ngModel)]="newPost.content"
+        name="content"
+        rows="8"
+        placeholder="Write your post content here..."
+      ></textarea>
+    </label>
+
+    <label>
+      Status
+      <select [(ngModel)]="newPost.status" name="status" required>
+        <option value="draft">Draft</option>
+        <option value="published">Published</option>
+      </select>
+    </label>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" (click)="closeNewModal()" [disabled]="isSaving">
+        Cancel
+      </button>
+      <button type="submit" class="btn-save" [disabled]="isSaving">
+        {{ isSaving ? 'Saving...' : 'Save Post' }}
       </button>
     </div>
-  </div>
+  </form>
 </div>
 
-<!-- ========== EDIT MODAL ========== -->
-<div class="modal-backdrop" *ngIf="showEditModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h3>Edit Post</h3>
-      <button class="close-btn" (click)="closeEditModal()">×</button>
-    </div>
+<!-- ========== EDIT POST MODAL ========== -->
+<div class="modal-backdrop" *ngIf="showEditModal" (click)="closeEditModal()"></div>
 
-    <div class="modal-body">
-      <div class="form-row">
-        <label>Title</label>
-        <input type="text" [(ngModel)]="editPost.title" />
-      </div>
+<div class="modal" *ngIf="showEditModal">
+  <form class="modal-content" (ngSubmit)="saveEditPost()" novalidate>
+    <button class="modal-close-x" type="button" (click)="closeEditModal()">✕</button>
 
-      <div class="form-row">
-        <label>Slug</label>
-        <input type="text" [(ngModel)]="editPost.slug" />
-      </div>
+    <h3>Edit Post</h3>
 
-      <div class="form-row">
-        <label>Short Description</label>
-        <textarea rows="2" [(ngModel)]="editPost.description"></textarea>
-      </div>
+    <label>
+      Title
+      <input
+        type="text"
+        [(ngModel)]="editPost.title"
+        name="title"
+        required
+        placeholder="Enter post title"
+      />
+    </label>
 
-      <div class="form-row">
-        <label>Content</label>
-        <textarea rows="8" [(ngModel)]="editPost.content"></textarea>
-      </div>
+    <label>
+      Slug
+      <input
+        type="text"
+        [(ngModel)]="editPost.slug"
+        name="slug"
+        required
+        placeholder="post-url-slug"
+      />
+    </label>
 
-      <div class="form-row">
-        <label>Status</label>
-        <select [(ngModel)]="editPost.status">
-          <option value="draft">Draft</option>
-          <option value="published">Published</option>
-        </select>
-      </div>
-    </div>
+    <label>
+      Short Description
+      <textarea
+        [(ngModel)]="editPost.description"
+        name="description"
+        rows="3"
+        placeholder="Brief description of the post..."
+      ></textarea>
+    </label>
 
-    <div class="modal-footer">
-      <button class="btn-outline" (click)="closeEditModal()">Cancel</button>
-      <button class="btn-dark" (click)="saveEditPost()">
-        {{ isSaving ? 'Saving…' : 'Save Changes' }}
+    <label>
+      Content
+      <textarea
+        [(ngModel)]="editPost.content"
+        name="content"
+        rows="8"
+        placeholder="Write your post content here..."
+      ></textarea>
+    </label>
+
+    <label>
+      Status
+      <select [(ngModel)]="editPost.status" name="status" required>
+        <option value="draft">Draft</option>
+        <option value="published">Published</option>
+      </select>
+    </label>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" (click)="closeEditModal()" [disabled]="isSaving">
+        Cancel
+      </button>
+      <button type="submit" class="btn-save" [disabled]="isSaving">
+        {{ isSaving ? 'Saving...' : 'Save Changes' }}
       </button>
     </div>
-  </div>
+  </form>
 </div>
 
 <!-- ========== PREVIEW MODAL ========== -->
-<div class="modal-backdrop" *ngIf="showPreviewModal">
-  <div class="modal" *ngIf="previewPost as p">
-    <div class="modal-header">
-      <h3>{{ p.title }}</h3>
-      <button class="close-btn" (click)="closePreview()">×</button>
+<div class="modal-backdrop" *ngIf="showPreviewModal" (click)="closePreview()"></div>
+
+<div class="modal" *ngIf="showPreviewModal">
+  <div class="modal-content preview-modal">
+    <button class="modal-close-x" type="button" (click)="closePreview()">✕</button>
+
+    <h3>{{ previewPost?.title }}</h3>
+
+    <div class="preview-meta">
+      <span class="preview-status" [ngClass]="statusClass(previewPost?.status || 'draft')">
+        {{ previewPost?.status | titlecase }}
+      </span>
+      <span class="preview-slug">/{{ previewPost?.slug }}</span>
     </div>
 
-    <div class="modal-body preview-body">
-      <p class="preview-meta">
-        <strong>Status:</strong> {{ p.status | titlecase }} ·
-        <span class="slug">/{{ p.slug }}</span>
-      </p>
-
-      <p class="preview-description">{{ p.description }}</p>
-
-      <div class="preview-content">
-        {{ p.content }}
-      </div>
+    <div class="preview-description" *ngIf="previewPost?.description">
+      {{ previewPost?.description }}
     </div>
 
-    <div class="modal-footer">
-      <button class="btn-outline" (click)="closePreview()">Close</button>
+    <div class="preview-content">
+      {{ previewPost?.content }}
+    </div>
+
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" (click)="closePreview()">Close</button>
     </div>
   </div>
 </div>

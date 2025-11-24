@@ -1,33 +1,104 @@
-<div *ngIf="isLoading">Loading pages...</div>
-<div *ngIf="error" class="error">{{ error }}</div>
+<section class="content-page">
+  <header class="content-header">
+    <div class="header-actions">
+      <label class="search-field" aria-label="Search pages">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M10 2a8 8 0 1 1 4.9 14.3l5.4 5.4a1 1 0 0 1-1.4 1.4l-5.4-5.4A8 8 0 0 1 10 2m0 2a6 6 0 1 0 0 12a6 6 0 0 0 0-12"
+          />
+        </svg>
+        <input type="text" placeholder="Search Pages" [(ngModel)]="searchTerm" />
+      </label>
 
-<div *ngIf="!isLoading && !error && pages.length === 0">
-  No pages yet. Try adding one in Swagger (POST /api/Pages).
-</div>
-
-<div class="pages-grid" *ngIf="!isLoading && !error && pages.length > 0">
-  <div class="page-card" *ngFor="let page of pages">
-    <div class="thumbnail"></div>
-
-    <h3>{{ page.title }}</h3>
-    <p class="slug">/{{ page.slug }}</p>
-    <p class="description">{{ page.description }}</p>
-
-    <div class="tags">
-      <span class="tag">h1</span>
-      <span class="tag">p</span>
-      <span class="tag">a</span>
+      <button class="btn-create" (click)="createPage()">
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        New Page
+      </button>
     </div>
+  </header>
 
-    <div class="footer">
-      <span class="status" [class.published]="page.status === 'published'">
-        {{ page.status | titlecase }}
-      </span>
-
-      <div class="actions">
-        <button class="btn-outline">Edit</button>
-        <button class="btn-dark">Preview</button>
-      </div>
-    </div>
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <p>Loading pages...</p>
   </div>
-</div>
+
+  <!-- Error State -->
+  <div *ngIf="error" class="error-state">
+    <p>{{ error }}</p>
+  </div>
+
+  <!-- Empty State -->
+  <div
+    *ngIf="!isLoading && !error && filteredPages.length === 0 && searchTerm"
+    class="empty-message"
+  >
+    <p>No pages found matching "{{ searchTerm }}"</p>
+  </div>
+
+  <!-- Empty State - Plus Button -->
+  <div *ngIf="!isLoading && !error && pages.length === 0" class="empty-grid">
+    <button class="empty-card-button" (click)="createPage()">
+      <svg
+        width="48"
+        height="48"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 8v8M8 12h8" />
+      </svg>
+      <span>Create Page</span>
+    </button>
+  </div>
+
+  <!-- Pages Grid -->
+  <section class="cards-grid" *ngIf="!isLoading && !error && filteredPages.length > 0">
+    <article *ngFor="let page of filteredPages" class="content-card">
+      <div class="card-media">
+        <div class="media-placeholder">
+          <span class="circle"></span>
+          <span class="triangle large"></span>
+          <span class="triangle small"></span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="card-title">
+          <h3>{{ page.title }}</h3>
+          <p class="page-slug">/{{ page.slug }}</p>
+          <p *ngIf="page.description">{{ page.description }}</p>
+        </div>
+        <div class="tags">
+          <span *ngFor="let tag of page.tags" class="tag" [ngClass]="tagClass(tag)">
+            {{ tag }}
+          </span>
+        </div>
+      </div>
+
+      <div class="card-footer">
+        <div class="status-pill">
+          <span class="label">Status</span>
+          <span class="value" [ngClass]="statusClass(page.status)">
+            {{ page.status | titlecase }}
+          </span>
+        </div>
+        <div class="actions">
+          <button type="button" class="ghost" (click)="editPage(page)">Edit</button>
+          <button type="button" class="primary" (click)="previewPage(page)">Preview</button>
+        </div>
+      </div>
+    </article>
+  </section>
+</section>

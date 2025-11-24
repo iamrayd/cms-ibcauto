@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { AuthGuard } from './core/guards/auth-guard';
+import { adminGuard } from './core/guards/admin-guard';
 
 export const routes: Routes = [
   // ============= AUTH LAYOUT =============
@@ -82,12 +83,20 @@ export const routes: Routes = [
 
       // ---- ACTIVITY LOG (separate menu, same level as Home) ----
       {
-  path: 'activity-log',
-  loadComponent: () =>
-    import('./activity-log/activity-log').then(
-      m => m.ActivityLogComponent   // ⭐ CHANGED: sakto nga class name
-    ),
-},
+      path: 'activity-log',
+        loadComponent: () =>
+          import('./activity-log/activity-log').then(
+            m => m.ActivityLogComponent   
+        ),
+      },
+      {
+      path: 'user-management',
+        loadComponent: () =>
+          import('./user-management/user-management').then(
+            m => m.UserManagementComponent  
+        ),
+        canActivate: [adminGuard]
+      },
     ],
   },
 

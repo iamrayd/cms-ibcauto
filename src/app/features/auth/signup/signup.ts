@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
-import { AuthService } from '../../../core/services/auth.service';
+import { UserService } from '../../../core/services/user.service';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -12,48 +12,69 @@ import { CommonModule } from '@angular/common';
   styleUrls: ['./signup.scss']
 })
 export class SignupComponent {
-loginForm: FormGroup;
-authError = '';
-isSubmitted = false;
+  signupForm: FormGroup;
+  authError = '';
+  isSubmitted = false;
+  isLoading = false;
 
-constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
-  this.loginForm = this.fb.group({
-    email: ['', [Validators.required, Validators.email]],
-    password: ['', Validators.required]
-  });
-}
-
-onLogin(): void {
-  this.authError = '';
-  this.isSubmitted = true;
-  console.log('email', this.loginForm.value.email);
-  console.log('password', this.loginForm.value.password);
-  this.router.navigate(['/signin']);
-  
-  
-  if (this.loginForm.invalid) {
-    this.markFormGroupTouched(this.loginForm);
-    return;
+  constructor(
+    private fb: FormBuilder, 
+    private userService: UserService, 
+    private router: Router
+  ) {
+    this.signupForm = this.fb.group({
+      firstName: ['', Validators.required],
+      lastName: ['', Validators.required],
+      username: ['', Validators.required],
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(6)]]
+    });
   }
-  
-  const { email, password } = this.loginForm.value;
-  this.auth.login(email, password).subscribe({
-    next: () => this.router.navigate(['/signin']),
-    error: () => this.authError = 'Incorrect email or password'
-  });
-}
 
-private markFormGroupTouched(formGroup: FormGroup): void {
-  Object.keys(formGroup.controls).forEach(key => {
-    const control = formGroup.get(key);
-    control?.markAsTouched();
-    control?.markAsDirty();
+  onSignup(): void {
+    this.authError = '';
+    this.isSubmitted = true;
+    
+    if (this.signupForm.invalid) {
+      this.markFormGroupTouched(this.signupForm);
+      return;
+    }
+    
+    this.isLoading = true;
+    const formData = this.signupForm.value;
+    
+    const registerDto = {
+      username: formData.username,
+      email: formData.email,
+      password: formData.password,
+      firstName: formData.firstName,
+      lastName: formData.lastName,
+      role: 'User'  // Default role
+    };
+
+    this.userService.register(registerDto).subscribe({
+      next: () => {
+        this.isLoading = false;
+        alert('Account created successfully! Please sign in.');
+        this.router.navigate(['/auth/signin']);
+      },
+      error: (err) => {
+        this.isLoading = false;
+        console.error('Registration error:', err);
+        this.authError = err.error?.message || err.error || 'Registration failed';
+      }
+    });
+  }
+
+  private markFormGroupTouched(formGroup: FormGroup): void {
+    Object.keys(formGroup.controls).forEach(key => {
+      const control = formGroup.get(key);
+      control?.markAsTouched();
+      control?.markAsDirty();
     });
   }
 
   get f() {
-    return this.loginForm.controls;
+    return this.signupForm.controls;
   }
-
-  
 }
